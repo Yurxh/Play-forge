@@ -1,0 +1,300 @@
+<div id="localHealth" hidden style="position:fixed;z-index:9999;top:10px;left:50%;transform:translateX(-50%);width:min(520px,95vw);padding:12px 16px;background:white;border:1px solid #ebcc9d;border-radius:12px;box-shadow:0 6px 25px #14254426;font-size:13px;color:#613904" role="status">
+ <button style="float:right;padding:2px 5px" aria-label="收起离线提示" onclick="this.parentElement.hidden=true">×</button>
+ <b>离线编辑中 · 本地服务未启动</b>
+ <div>可继续编辑草稿和试玩。双击项目文件夹中的 start.cmd 并保留窗口，即可恢复接口。若打开新地址，请使用自动打开的页面。</div>
+</div>
+<script>
+;(()=>{
+ if(location.hostname!=='127.0.0.1'||window.top!==window)return
+ const tip=document.getElementById('localHealth')
+ let state='initial',checking=false
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('/studio-worker.js',{updateViaCache:'none'}).catch(()=>{})
+ async function check(){
+  if(checking||document.hidden)return
+  checking=true
+  try{
+   const r=await fetch('/api/status',{cache:'no-store',signal:AbortSignal.timeout(3500)})
+   if(!r.ok||!(await r.json()).integrated)throw Error()
+   if(state==='offline'){
+    tip.hidden=true
+    if(typeof showProvider==='function')showProvider()
+    if(typeof notify==='function')notify('本地服务已恢复，草稿保留在当前页面')
+   }
+   state='online'
+  }catch{
+   if(state!=='offline')tip.hidden=false
+   state='offline'
+  }finally{checking=false}
+ }
+ addEventListener('load',check)
+ addEventListener('focus',check)
+ document.addEventListener('visibilitychange',check)
+ setInterval(check,6000)
+})()
+</script>
+<div id="pfConnect"><template shadowrootmode="open">
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+dialog{--a:var(--brand,#4053ed);--muted:#65728a;--edge:#e3e8f0;position:fixed;inset:0 0 0 auto;margin:0;width:min(446px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;padding:0;border:0;border-left:1px solid var(--edge);background:#fff;color:#16213b;box-shadow:-15px 0 48px #16254317;font:14px/1.55 'Segoe UI','Microsoft YaHei',sans-serif}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#101e381f}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:slide .19s ease-out}@keyframes slide{from{transform:translateX(35px);opacity:.65}}}
+header,footer{padding:18px 22px;flex:none}header{border-bottom:1px solid var(--edge)}footer{border-top:1px solid var(--edge);background:white;padding-block:13px}
+main{padding:19px 22px 24px;overflow:auto;flex:1;scrollbar-width:thin}
+h2,h3,p{margin:0}h2{font-size:18px;font-weight:700;letter-spacing:-.3px}h3{font-size:14px}p,small,.feedback{font-size:12px;line-height:1.65;color:var(--muted)}
+button,input,select,textarea{font:inherit;border:1px solid #dce1eb;color:inherit;background:white;border-radius:10px;padding:10px 11px;min-width:0}
+input,select,textarea{width:100%;font-weight:400;font-size:13px;margin-top:6px;display:block}
+textarea{resize:vertical;line-height:1.55}button{cursor:pointer;font-weight:600;font-size:13px}button:hover{border-color:var(--a)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+.primary{color:white;background:var(--a);border-color:transparent}.bare{background:transparent;color:var(--a);border:0;padding:3px;font-size:12px}
+#close{font:24px/1 system-ui;color:var(--muted);width:32px;height:32px;border-radius:50%;background:#f4f6fa}
+.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+nav{margin-top:15px;padding:4px;border-radius:12px;background:#f0f3f8}
+nav button{display:flex;gap:7px;align-items:center;justify-content:center;flex:1;background:transparent;color:var(--muted);border:0;padding:8px 2px}
+nav button[aria-pressed=true]{color:var(--a);background:white;box-shadow:0 2px 5px #1a305012}
+.dot{width:7px;height:7px;background:#b1bcd0;border-radius:50%}.ok{background:#0aa576}
+label{display:block;font-weight:600;font-size:13px;margin:13px 0 0}
+details{border:1px solid var(--edge);border-radius:12px;margin-top:12px;padding:11px 13px;background:#f9faff}
+summary{color:var(--a);font-size:13px;cursor:pointer;font-weight:600}
+small{display:block;margin:7px 0 0}pre{color:#394761;background:#f4f6fb;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:10px;max-height:20vh;overflow:auto;font:12px/1.65 Consolas,monospace}
+.status{color:var(--muted);background:#f0f3f9;border-radius:20px;padding:4px 10px;font-size:12px;white-space:nowrap}.on{color:#087659;background:#e7f7f0}
+#stage{height:clamp(128px,23dvh,226px);position:relative;background:radial-gradient(at 40% 0,#535d95,#22284e 65%,#171c39);margin:14px 0 9px;border-radius:16px;display:grid;place-items:center;overflow:hidden}
+#stage:before{content:'';position:absolute;inset:0;background-image:radial-gradient(#ffffff33 .7px, transparent .9px);background-size:18px 18px}
+#sphere{height:83%;aspect-ratio:1;display:grid;place-items:center;position:relative;border:1.5px solid #fff9;border-radius:50%;box-shadow:inset -3px -7px 16px #b8dcff70,inset 3px 4px 9px #fff5,0 13px 23px #11152e65;background:radial-gradient(circle at 40% 35%,#c9e1ff17,#b6affb35 59%,#dadfff53 75%,#fff9)}
+#sphere:after{content:'';position:absolute;top:9%;left:15%;width:31%;height:10%;transform:rotate(-30deg);background:linear-gradient(90deg,#fffb,#fff1);border-radius:50%}
+#pfOrb{position:absolute;inset:14%;width:72%;height:72%;object-fit:contain;filter:drop-shadow(0px 4px 4px #0208294a)}
+#stageLabel{position:absolute;bottom:10px;left:12px;color:white;font-size:11px;letter-spacing:.8px}
+#cfLinks{margin-top:7px}#cfLinks label{margin:0;font-size:12px;font-weight:400}input[type=checkbox]{display:inline;accent-color:var(--a);width:auto;margin:0 3px 0 0;vertical-align:middle}
+a{font-size:12px;color:var(--a);text-decoration:none}#keys p{margin-top:7px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.feedback{margin:0 0 8px;overflow-wrap:anywhere;color:var(--a)}.feedback:empty{display:none}.bad{color:#ae311f}
+footer button{flex:1}#testBlock{margin-top:18px;border-top:1px solid var(--edge);padding-top:16px}
+#offline{background:#fff1db;color:#8a4405;font-size:13px;padding:10px 14px;border-radius:10px;margin-bottom:12px}
+@media(max-width:460px){main,header,footer{padding:13px 15px}#stage{height:142px}nav{margin-top:10px}}
+</style>
+<dialog aria-labelledby="title">
+<header><div class="row"><h2 id="title">接口与素材</h2><button id="close" class="bare" aria-label="关闭面板">×</button></div>
+<nav aria-label="接口类型">
+<button id="chatTab"><i class="dot" id="chatDot"></i>对话与规则</button>
+<button id="imageTab"><i class="dot" id="imageDot"></i>图片生成</button></nav></header>
+<main>
+<div hidden id="offline" role="alert">本地服务已断开。请运行 start.cmd，重新连接后可继续编辑。</div>
+<section id="chatSettings">
+<div class="row"><h3>创意助手</h3><span id="chatState" class="status">读取中</span></div>
+<label>对话方式<select id="provider"><option value="deepseek">DeepSeek</option><option value="local">本机模型</option><option value="rules">本地规则</option></select></label>
+<div id="config"><label>模型名称<input id="model" maxlength="120" autocomplete="off"></label>
+<label id="secret">API Key<input type="password" id="key" autocomplete="off" spellcheck="false"></label></div>
+<small id="hint"></small>
+<div id="testBlock"><div class="row"><h3>测试对话</h3><button id="copy" class="bare">复制接口地址</button></div>
+<label>活动需求<textarea id="prompt" rows="3" maxlength="2400">合成球改为每天两局，120 分发券，其他不变</textarea></label>
+<small>使用当前生效的配置，不改草稿。测试云端模型会消耗额度。</small>
+<pre id="result" hidden></pre></div>
+</section>
+<section id="cloud" hidden>
+<div class="row"><h3>FLUX.1 Schnell</h3><span class="status" id="cfState">读取中</span></div>
+<p>Cloudflare Workers AI · 每次生成 1 张</p>
+<details id="keys"><summary id="keyLabel">连接 Cloudflare</summary>
+<label>Account ID<input id="cfAccount" autocomplete="off" spellcheck="false" placeholder="32 位账户 ID"></label>
+<label>Workers AI API Token<input type="password" id="cfToken" autocomplete="off" spellcheck="false" placeholder="粘贴 Token 原文"></label>
+<p>密钥只在当前服务运行期间有效。请勿在对话中发送密钥。</p>
+<button id="cfOff" class="bare" hidden>断开图片生成</button></details>
+<div id="stage"><span id="sphere"><img id="pfOrb" alt="琉璃球物件预览"></span><span id="stageLabel"></span></div>
+<div class="row" id="cfLinks" hidden><label><input type="checkbox" checked id="cfCut"> 去除白底</label><a id="cfDownload" download="playforge-art.jpg">下载原图 ↓</a></div>
+<div class="pair"><label>替换位置<select id="pfSlot"></select></label><label>物件名称<input id="pfName" maxlength="32" placeholder="留空沿用原名"></label></div>
+<label>绘图描述<textarea id="pfPrompt" maxlength="1700" rows="3" placeholder="描述造型、材质和颜色"></textarea></label>
+<small id="cost">仅生成时调用云端，可能计费。确认应用后才能替换草稿中的物件。</small>
+</section>
+</main>
+<footer>
+<div class="feedback" role="status" id="note"></div>
+<div class="row" id="chatOps"><button id="test">测试当前连接</button><button id="save" class="primary">应用对话设置</button></div>
+<div class="row" id="imageOps" hidden><button id="pfDraw">生成 1 张</button><button id="pfApply" class="primary" disabled>应用到草稿</button></div>
+</footer></dialog></template></div>
+<script>
+window.pfPanel=(()=>{
+ const root=document.getElementById('pfConnect').shadowRoot
+ const get=id=>root.getElementById(id), panel=root.querySelector('dialog')
+ const slot=get('pfSlot'),name=get('pfName'),prompt=get('pfPrompt'),orb=get('pfOrb')
+ const draw=get('pfDraw'),apply=get('pfApply'),provider=get('provider'),model=get('model')
+ const credentials=['key','cfAccount','cfToken']
+ let info=null,tab='chat',entry,base,picture=null,working=false,online=false,session=0,initialized=false
+ let notices={chat:[''],image:['']}
+ function message(text,bad=false,destination=tab){
+  notices[destination]=[text,bad]
+  if(destination===tab){get('note').textContent=text;get('note').classList.toggle('bad',bad)}
+ }
+ async function request(path,payload){
+  const res=await fetch(path,payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{cache:'no-store',signal:AbortSignal.timeout(4000)})
+  const data=await res.json()
+  if(!res.ok)throw Error(data.error||'请求失败')
+  return data
+ }
+ function enabled(){
+  const live=online&&!working
+  for(const id of ['save','test','pfDraw','cfOff','copy'])get(id).disabled=!live
+  get('test').disabled=!live||provider.value!==info?.provider||provider.value!=='rules'&&model.value.trim()!==info?.model||!!get('key').value
+  get('save').disabled=!live||busy6
+  for(const id of [...credentials,'provider','model','pfSlot','pfName','pfPrompt','cfCut'])get(id).disabled=working
+  apply.disabled=!picture||working||pending!=null||busy6||entry!==c
+  draw.textContent=working&&operation==='draw'?'生成中…':!info?.cloudflare?.ready||get('cfToken').value||get('cfAccount').value?'连接并生成 1 张':'生成 1 张'
+  get('offline').hidden=online||!initialized
+ }
+ let operation=''
+ function wait(kind=''){operation=kind;working=!!kind;enabled()}
+ function choose(){
+  const p=provider.value,same=p===info?.provider,deep=p==='deepseek'
+  get('config').hidden=p==='rules';get('secret').hidden=!deep
+  get('key').value='';get('key').placeholder=same&&info?.keyConfigured?'已配置，留空沿用':same&&info?.linked?'留空保留现有连接':'输入 DeepSeek API Key'
+  model.value=same?info.model:deep?'deepseek-flash':''
+  get('hint').textContent=p==='rules'?'使用内置规则，绘图服务可单独连接。':p==='local'?'使用本机 11434 端口的兼容服务。':same&&info?.linked?'正在沿用本机 DeepSeek 服务。更换模型时请填写密钥。':'对话将发送需求、近期对话和相关配置。密钥只在本次服务运行期间生效。'
+  enabled()
+ }
+ function sync(data,reset=false){
+  online=true;initialized=true
+  const changed=info?.cloudflare?.ready!==data.cloudflare?.ready
+  info=data
+  const ready=!!data.cloudflare?.ready
+  get('chatDot').classList.toggle('ok',data.provider!=='rules')
+  get('imageDot').classList.toggle('ok',ready)
+  get('cfState').textContent=ready?(data.cloudflare.shared?'沿用本机连接':'已连接'):'未连接'
+  get('cfState').classList.toggle('on',ready)
+  get('chatState').textContent=({deepseek:'DeepSeek',rules:'本地规则',local:'本机模型'})[data.provider]+' · 当前'
+  get('chatState').classList.toggle('on',data.provider!=='rules')
+  get('keyLabel').textContent=ready?'管理绘图连接':'连接 Cloudflare'
+  get('cfOff').hidden=!ready;get('cfOff').textContent=data.cloudflare?.shared?'停止沿用本机连接':'断开图片生成'
+  if(reset||changed)get('keys').open=!ready
+  if(reset){provider.value=data.provider;choose()}
+  enabled()
+ }
+ async function refresh(reset=false){
+  const id=++session
+  try{
+   const v=await request('/api/status')
+   if(id===session&&panel.open&&!working)sync(v,reset||!info)
+  }catch{if(id===session){online=false;initialized=true;enabled()}}
+ }
+ function select(t){
+  tab=t
+  for(const id of ['cloud','imageOps'])get(id).hidden=t!=='image'
+  for(const id of ['chatSettings','chatOps'])get(id).hidden=t!=='chat'
+  for(const k of ['image','chat'])get(k+'Tab').setAttribute('aria-pressed',String(k===t))
+  message(...notices[t])
+  root.querySelector('main').scrollTop=0
+  enabled()
+ }
+ get('chatTab').onclick=()=>select('chat')
+ get('imageTab').onclick=()=>select('image')
+ get('close').onclick=()=>panel.close()
+ panel.addEventListener('close',()=>{
+  ++session
+  for(const id of credentials)get(id).value=''
+  if(!working)showProvider()
+ })
+ provider.onchange=choose
+ for(const id of ['model',...credentials])get(id).oninput=enabled
+ get('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(info.endpoint);message('已复制接口地址。',false,'chat')}
+  catch{message(info.endpoint,false,'chat')}
+ }
+ get('save').onclick=async()=>{
+  const p=provider.value,m=model.value.trim(),key=get('key').value.trim()
+  if(p==='deepseek'&&!key&&p===info.provider&&info.linked&&m===info.model)return message('已沿用当前 DeepSeek 连接。')
+  if(p!=='rules'&&!m)return message('请填写模型名称。',true)
+  if(p==='deepseek'&&!key&&!(info.provider===p&&info.keyConfigured))return message('请填写 DeepSeek API Key。',true)
+  wait('save');get('key').value=''
+  try{
+   const data=await request('/api/settings',{provider:p,model:m,key})
+   sync(data,true);get('result').hidden=true
+   message('对话设置已应用，关闭面板即可继续。',false,'chat')
+   await showProvider()
+  }catch(e){message(e.message,true,'chat')}finally{wait()}
+ }
+ get('test').onclick=async()=>{
+  const text=get('prompt').value.trim()
+  if(!text)return message('请输入活动需求。',true)
+  wait('test');get('result').hidden=true;message('正在测试当前连接…')
+  try{
+   const r=await request('/api/creative/plan',{prompt:text,state:context13(c)})
+   get('result').textContent=JSON.stringify(r,null,2);get('result').hidden=false
+   message(r.engine==='error'?'测试失败，请查看返回信息。':'已收到回复，草稿未修改。',r.engine==='error','chat')
+  }catch(e){message(e.message,true,'chat')}finally{wait()}
+ }
+ function currentSrc(){return picture&&(get('cfCut').checked?picture.src:picture.original)}
+ function display(){
+  const i=Number(slot.value)
+  orb.src=currentSrc()||image13(base,i).src
+  get('stageLabel').textContent=(picture?'试画':'替换前')+'  /  LV. '+(i+1)
+  get('cfLinks').hidden=!picture?.full
+  if(picture?.full){
+   get('cfDownload').href=picture.full
+   get('cfDownload').download='playforge-art.'+picture.full.split(/[\/;]/)[1]
+  }
+  get('cost').textContent=pending?'有待确认的活动方案。请先确认或取消，再应用素材。':'生成会调用 Cloudflare 并消耗额度。'+(entry.scene===4?'应用后可撤销。':'应用后切换至琉璃球草稿。')
+  enabled()
+ }
+ function bind(src,level,description){
+  const next=c.scene===4?c:sceneDraft[4]||orbConfig(2)
+  if(entry===c&&base&&level==null&&!description&&!src){display();return}
+  const keep=entry===c&&picture&&!src&&!description
+  entry=c;base=next
+  slot.replaceChildren(...Array.from({length:base.target},(_,i)=>new Option('第 '+(i+1)+' 级 · '+objName13(base,i),String(i))))
+  slot.value=String(Math.min(level??0,base.target-1))
+  if(!keep){
+   picture=src?{src,original:src}:null
+   const cur=objName13(base,Number(slot.value))
+   name.value=description?description.slice(0,32):src?'':level==null&&c.scene!==4?'兔子花灯':cur
+   prompt.value=description||(name.value==='兔子花灯'?'Rabbit-shaped Chinese paper lantern, warm amber glow, delicate bamboo ribs, short red silk tassel':name.value)
+   notices.image=['']
+  }
+  if(level>=base.target)notices.image=['当前最高为 '+base.target+' 级，请核对替换位置。',true]
+  display()
+ }
+ slot.onchange=()=>{
+  if(!picture&&Array.from({length:base.target},(_,i)=>objName13(base,i)).includes(prompt.value)&&prompt.value===name.value)
+    prompt.value=name.value=objName13(base,Number(slot.value))
+  display()
+ }
+ get('cfCut').onchange=display
+ get('cfOff').onclick=async()=>{
+  wait('off')
+  try{const v=await request('/api/image/clear',{});sync({...info,cloudflare:v});get('cfToken').value=get('cfAccount').value='';message('已断开本页绘图连接。',false,'image')}
+  catch(e){message(e.message,true,'image')}finally{wait()}
+ }
+ draw.onclick=async()=>{
+  const text=prompt.value.trim()||name.value.trim(),account=get('cfAccount').value.trim(),token=get('cfToken').value.trim()
+  const connect=!info?.cloudflare?.ready||account||token
+  if(connect&&(!account||!token)){get('keys').open=true;get(!account?'cfAccount':'cfToken').focus();return message('请同时填写 Account ID 和 Token。',true)}
+  if(!text)return message('请填写绘图描述。',true)
+  wait('draw');get('cfToken').value='';message('正在生成，结果会保留在画室里…')
+  try{
+   const output=await pfIllustrate('Single object: '+text+'. Premium 3D festival game icon, handcrafted miniature, soft studio lighting, bold outline, entire object centered, isolated on pure white, no text or glass sphere.',connect?{account,token}:null)
+   if(!usableWebp(output.src)||!usableWebp(output.original))throw Error('图片不适合嵌入游戏')
+   picture=output;get('cfAccount').value='';get('keys').open=false
+   if(connect)sync({...info,cloudflare:{ready:true}})
+   display();message('已生成 1 张。确认位置后应用到草稿。',false,'image')
+  }catch(e){message(e.message+(picture?' 已保留上张图。':''),true,'image')}
+  finally{wait();if(panel.open)refresh()}
+ }
+ apply.onclick=async()=>{
+  if(c!==entry||pending||busy6)return message('活动已改变，请重新核对。',true)
+  const i=Number(slot.value),src=currentSrc(),title=name.value.trim()||objName13(base,i)
+  if(!usableWebp(src))return
+  const next={...base,flux:{...base.flux,[i]:{src,name:title}}}
+  wait('apply')
+  try{
+   await image13(next,i).decode()
+   if(!panel.open||entry!==c||pending||busy6)return
+   panel.close();commit(next,'FLUX · 第 '+(i+1)+' 级物件');route(1)
+   notify('已替换第 '+(i+1)+' 级，可撤销')
+  }catch{message('图片解码失败，未修改草稿。',true,'image')}finally{wait()}
+ }
+ function open(t='chat',src='',level,description=''){
+  if(!working)bind(src,level,description)
+  select(t)
+  if(!panel.open)panel.showModal()
+  if(!working){online=false;initialized=false;enabled();refresh(true)}
+ }
+ window.addEventListener('focus',()=>{if(panel.open&&!working)refresh()})
+ setInterval(()=>{if(panel.open&&!document.hidden&&!working)refresh()},6000)
+ return {open}
+})()
+</script>
